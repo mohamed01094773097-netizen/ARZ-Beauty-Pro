@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARZ | لوحة الإدارة</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f5f2;color:#292322;font-family:Arial,sans-serif}
+header{background:#fff;padding:22px 6%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee}
+.logo{font-size:32px;font-weight:bold;letter-spacing:3px}
+header a{color:#55423d;text-decoration:none}
+main{max-width:1000px;margin:35px auto;padding:0 16px}
+h1{font-size:29px}
+.muted{color:#888}
+.login,.panel,.order{background:white;border:1px solid #e9e5e1;border-radius:18px;padding:22px;margin-bottom:20px}
+input{width:100%;padding:15px;border:1px solid #ddd;border-radius:10px;font-size:16px;margin:10px 0}
+button{background:#302522;color:white;border:0;padding:14px 22px;border-radius:10px;font-size:16px;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:25px 0}
+.stat{background:white;border:1px solid #eee;border-radius:15px;padding:18px}
+.stat strong{display:block;font-size:27px;margin-top:12px}
+.order{border-right:5px solid #9b796c}
+.order h3{margin-top:0}
+.line{padding:9px 0;border-bottom:1px solid #f1efed;overflow-wrap:anywhere}
+.status{display:inline-block;background:#f3eee9;padding:7px 12px;border-radius:20px;color:#76594e}
+#message{margin:15px 0;color:#a34b3c}
+#dashboard{display:none}
+@media(max-width:550px){.stats{grid-template-columns:1fr}.logo{font-size:25px}}
+</style>
+</head>
+<body>
+<header>
+<a href="/">العودة للمتجر</a>
+<div class="logo">ARZ</div>
+</header>
+<main>
+<section class="login" id="loginBox">
+<h1>لوحة متابعة الطلبات</h1>
+<p class="muted">أدخل كلمة مرور الإدارة لعرض الطلبات.</p>
+<input id="password" type="password" placeholder="كلمة مرور الإدارة">
+<button onclick="loadOrders()">دخول وعرض الطلبات</button>
+<div id="message"></div>
+</section>
+
+<section id="dashboard">
+<h1>مرحباً بك في إدارة ARZ</h1>
+<p class="muted">متابعة وإدارة طلبات المتجر</p>
+<div class="stats">
+<div class="stat">إجمالي الطلبات<strong id="total">0</strong></div>
+<div class="stat">طلبات جديدة<strong id="newCount">0</strong></div>
+<div class="stat">إجمالي القطع<strong id="pieces">0</strong></div>
+</div>
+<div class="panel">
+<h3>البحث عن طلب</h3>
+<input id="search" placeholder="ابحث بالاسم أو رقم الطلب..." oninput="renderOrders()">
+<button onclick="loadOrders()">تحديث الطلبات</button>
+</div>
+<h2>قائمة الطلبات</h2>
+<div id="orders"></div>
+</section>
+</main>
+<script>
+let allOrders=[];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function loadOrders(){
+const password=document.getElementById('password').value;
+const message=document.getElementById('message');
+message.textContent='جاري تحميل الطلبات...';
+try{
+const r=await fetch('/api/admin/orders',{
+headers:{'x-admin-password':password}
+});
+const d=await r.json();
+if(!r.ok)throw new Error(d.error||'تعذر الدخول');
+allOrders=Array.isArray(d)?d:(d.orders||[]);
+document.getElementById('loginBox').style.display='none';
+document.getElementById('dashboard').style.display='block';
+document.getElementById('total').textContent=allOrders.length;
+document.getElementById('newCount').textContent=allOrders.filter(o=>o.status==='new').length;
+document.getElementById('pieces').textContent=allOrders.reduce((n,o)=>n+(o.items||[]).reduce((a,i)=>a+Number(i.quantity||0),0),0);
+renderOrders();
+}catch(e){message.textContent=e.message;}
+}
+
+function renderOrders(){
+const q=(document.getElementById('search').value||'').toLowerCase();
+const list=allOrders.filter(o=>
+String(o.name||'').toLowerCase().includes(q)||
+String(o.id||'').toLowerCase().includes(q)
+);
+document.getElementById('orders').innerHTML=list.length?list.map(o=>`
+<article class="order">
+<h3>طلب رقم: ${esc(o.id)}</h3>
+<div class="line"><b>العميل:</b> ${esc(o.name)}</div>
+<div class="line"><b>الهاتف:</b> ${esc(o.phone)}</div>
+<div class="line"><b>الدولة:</b> ${esc(o.country)}</div>
+<div class="line"><b>العنوان:</b> ${esc(o.address)}</div>
+<div class="line"><b>المنتجات:</b> ${(o.items||[]).map(i=>'منتج رقم '+esc(i.productId)+' × '+esc(i.quantity)).join('، ')||'لا توجد تفاصيل'}</div>
+<div class="line"><b>الدفع:</b> ${esc(o.payment==='cash_on_delivery'?'الدفع عند الاستلام':o.payment)}</div>
+<div class="line"><b>الحالة:</b> <span class="status">${esc(o.status)}</span></div>
+<div class="line">
+<b>تغيير الحالة:</b>
+<select data-id="${esc(o.id)}"
+onchange="updateOrderStatus(this.dataset.id,this.value)">
+<option value="new" ${o.status==='new'?'selected':''}>جديد</option>
+<option value="processing" ${o.status==='processing'?'selected':''}>قيد التجهيز</option>
+<option value="shipped" ${o.status==='shipped'?'selected':''}>تم الشحن</option>
+<option value="completed" ${o.status==='completed'?'selected':''}>مكتمل</option>
+<option value="cancelled" ${o.status==='cancelled'?'selected':''}>ملغي</option>
+</select>
+</div>
+<div class="line"><b>التاريخ:</b> ${esc(o.createdAt)}</div>
+</article>`).join(''):'<div class="panel">لا توجد طلبات مطابقة للبحث.</div>';
+}
+
+async function updateOrderStatus(id, status) {
+  const message = document.getElementById('message');
+  const password = document.getElementById('password').value;
+
+  try {
+    const r = await fetch('/api/admin/orders/' +
+      encodeURIComponent(id) + '/status', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-admin-password': password
+      },
+      body: JSON.stringify({ status })
+    });
+
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Update failed');
+
+    message.textContent = 'تم تحديث حالة الطلب بنجاح';
+    await loadOrders();
+  } catch (e) {
+    message.textContent = e.message;
+  }
+}
+
+</script>
+</body>
+</html>
