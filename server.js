@@ -14,8 +14,7 @@ const products = [
   { id: 1, name: 'مجموعة عناية بالبشرة', nameEn: 'Skin care set', price: 99, currency: 'SAR', category: 'العناية بالبشرة', description: 'منتج تجريبي — استبدله ببيانات المورد الفعلية.' },
   { id: 2, name: 'مجموعة العناية بالشعر', nameEn: 'Hair care set', price: 79, currency: 'SAR', category: 'العناية بالشعر', description: 'منتج تجريبي — استبدله ببيانات المورد الفعلية.' },
   { id: 3, name: 'مجموعة العناية بالجسم', nameEn: 'Body care set', price: 69, currency: 'AED', category: 'العناية بالجسم', description: 'منتج تجريبي — استبدله ببيانات المورد الفعلية.' },
-  { id: 4, name: 'طقم فرش مكياج 20 قطعة – وردي', nameEn: '20-Piece Pink Makeup Brush Set', price: 24.29, currency: 'AED', category: 'أدوات التجميل', description: 'مجموعة فرش مكياج متنوعة باللون الوردي، مناسبة لتوزيع ودمج مستحضرات المكياج. اللون: PINK. السعر المعروض مبدئي ويحتاج تأكيد تكلفة الشحن قبل استقبال طلبات فعلية.', image: '/products/makeup-brush-set-pink.jpg' }
-];
+image: '/makeup-brush-set-pink.jpg'
 app.get('/api/products', (_req, res) => res.json(products));
 app.post('/api/orders', (req, res) => {
   const { name, phone, address, country, items } = req.body || {};
