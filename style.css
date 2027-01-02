@@ -366,3 +366,15 @@ footer {
 #products-heading {
   scroll-margin-top: 25px;
 }
+
+
+/* Product photos */
+.product-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 15px;
+  margin: 0 0 16px;
+  background: #f7f2f5;
+}
